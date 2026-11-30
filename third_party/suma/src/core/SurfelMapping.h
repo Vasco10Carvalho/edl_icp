@@ -154,6 +154,7 @@ class SurfelMapping {
   glow::GlBuffer<rv::Point3f> current_pts_{glow::BufferTarget::ARRAY_BUFFER, glow::BufferUsage::DYNAMIC_READ};
   glow::GlBuffer<float> current_labels_{glow::BufferTarget::ARRAY_BUFFER, glow::BufferUsage::DYNAMIC_READ}; // for semantic map
   glow::GlBuffer<float> current_probs_{glow::BufferTarget::ARRAY_BUFFER, glow::BufferUsage::DYNAMIC_READ};
+  glow::GlBuffer<float> current_mult_{glow::BufferTarget::ARRAY_BUFFER, glow::BufferUsage::DYNAMIC_READ};  // per-point multiplier (1 = off)
 
   Preprocessing preprocessor_;
 
@@ -176,6 +177,8 @@ class SurfelMapping {
   std::shared_ptr<SurfelMap> map_;
   Frame::Ptr currentModelFrame_, lastModelFrame_;
   Frame::Ptr lastLoopClosureFrame_;
+  void p4DumpResiduals(const Frame::Ptr& data, const Frame::Ptr& model, uint32_t k, const Eigen::Matrix4d& inc);
+  void p4DumpIncrement(const Eigen::Matrix4d& inc, uint32_t k);
 
   float confidence_threshold_;
   float log_unstable_;

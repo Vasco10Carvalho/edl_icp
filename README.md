@@ -86,6 +86,11 @@ se verem com `git show`. Todas estão desligadas por defeito (sem as flags o SuM
 | Dump das labels do RangeNet usadas | `SUMA_DUMP_LABELS_DIR` |
 | Corrida sem janela (autoplay, gravação das poses e do tempo, saída no fim) | `SUMA_AUTOPLAY`, `SUMA_SAVE_POSES_PATH`, `SUMA_SAVE_RUNTIME_PATH`, `SUMA_AUTOEXIT_ON_DONE` |
 
+**Validação (seq 04, com loop closure):** com estas alterações e `point_multiplier_dir=@ones`, as poses saem
+idênticas ao bit às do SuMa++ da árvore de trabalho do artigo com os pesos por classe desligados (o nosso `S`); e `S+PA`
+com a combinação ligada sai idêntico ao bit à corrida anterior. Ou seja, o `S` usado nas experiências é o SuMa++ original
+mais as nossas alterações desligadas. Só foi verificado na seq 04 (sem loops).
+
 As poses gravadas são as do pose graph final, otimizado retroativamente. Com loop closure, as trajetórias ficam
 deformadas pela otimização. Sem loop closure, usar `close-loops=false` (configs `*_nolc.xml`).
 

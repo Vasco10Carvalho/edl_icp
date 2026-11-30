@@ -4,6 +4,7 @@
 #include <rv/Stopwatch.h>
 #include <fstream>
 #include <iostream>
+#include <cstdlib>
 #include "core/lie_algebra.h"
 
 #include <exception>
@@ -56,6 +57,32 @@ Frame2Model::Frame2Model(const rv::ParameterList& params)
   program_blend_.setUniform(GlUniform<int32_t>("normal_data", 3));
   program_blend_.setUniform(GlUniform<int32_t>("semantic_model", 4));
   program_blend_.setUniform(GlUniform<int32_t>("semantic_data", 5));
+  program_blend_.setUniform(GlUniform<int32_t>("mult_data", 7));
+  program_blend_.setUniform(GlUniform<int32_t>("use_point_mult", params.hasParam("point_multiplier_dir") ? 1 : 0));
+  // ---- OBS-VARIANT BEGIN (env SUMA_OBS_VARIANT=1 enables; SUMA_OBS_TAU_N / _TAU_W / _W_FLOOR; default off) ----
+  {
+    auto envf = [](const char* n, float d) { const char* v = std::getenv(n); return (v && *v) ? static_cast<float>(std::atof(v)) : d; };
+    const char* ev = std::getenv("SUMA_OBS_VARIANT");
+    const bool obs_on = ev != nullptr && *ev != '\0' && std::string(ev) != "0";
+    program_blend_.setUniform(GlUniform<int32_t>("obs_enabled", obs_on ? 1 : 0));
+    program_blend_.setUniform(GlUniform<float>("obs_tau_n", envf("SUMA_OBS_TAU_N", 0.7f)));
+    program_blend_.setUniform(GlUniform<float>("obs_tau_w", envf("SUMA_OBS_TAU_W", 0.5f)));
+    program_blend_.setUniform(GlUniform<float>("obs_w_floor", envf("SUMA_OBS_W_FLOOR", 0.8f)));
+    if (obs_on) std::cerr << "[OBS] observability safeguard ON: tau_n=" << envf("SUMA_OBS_TAU_N", 0.7f) << " tau_w=" << envf("SUMA_OBS_TAU_W", 0.5f)
+                          << " w_floor=" << envf("SUMA_OBS_W_FLOOR", 0.8f) << std::endl;
+  }
+  // ---- OBS-VARIANT END ----
+  // ---- S-COMBINE BEGIN (env SUMA_COMBINE_WITH_S=1 enables; SUMA_COMBINE_ALPHA = S share, default 0.5; default off) ----
+  {
+    const char* ec = std::getenv("SUMA_COMBINE_WITH_S");
+    const bool comb_on = ec != nullptr && *ec != '\0' && std::string(ec) != "0";
+    const char* ea = std::getenv("SUMA_COMBINE_ALPHA");
+    const float alpha = (ea && *ea) ? static_cast<float>(std::atof(ea)) : 0.5f;
+    program_blend_.setUniform(GlUniform<int32_t>("combine_enabled", comb_on ? 1 : 0));
+    program_blend_.setUniform(GlUniform<float>("combine_alpha", alpha));
+    if (comb_on) std::cerr << "[S-COMBINE] w = " << alpha << "*w_S + " << (1.0f - alpha) << "*w_sem ON" << std::endl;
+  }
+  // ---- S-COMBINE END ----
   program_blend_.setUniform(GlUniform<Eigen::Matrix4f>("pose", Eigen::Matrix4f::Identity()));
   program_blend_.setUniform(GlUniform<int32_t>("entries_per_kernel", entriesPerKernel_));
 
@@ -169,12 +196,16 @@ double Frame2Model::jacobianProducts(Eigen::MatrixXd& JtJ, Eigen::MatrixXd& Jtf)
   glActiveTexture(GL_TEXTURE5);
   current_->semantic_map.bind();
 
+  glActiveTexture(GL_TEXTURE7);
+  current_->mult_map.bind();
+
   sampler_.bind(0);
   sampler_.bind(1);
   sampler_.bind(2);
   sampler_.bind(3);
   sampler_.bind(4);
   sampler_.bind(5);
+  sampler_.bind(7);
 
   vao_img_coords_.bind();
 
@@ -233,6 +264,7 @@ double Frame2Model::jacobianProducts(Eigen::MatrixXd& JtJ, Eigen::MatrixXd& Jtf)
   sampler_.release(3);
   sampler_.release(4);
   sampler_.release(5);
+  sampler_.release(7);
 
   glActiveTexture(GL_TEXTURE0);
   last_->vertex_map.release();
@@ -251,6 +283,9 @@ double Frame2Model::jacobianProducts(Eigen::MatrixXd& JtJ, Eigen::MatrixXd& Jtf)
 
   glActiveTexture(GL_TEXTURE5);
   current_->semantic_map.release();
+
+  glActiveTexture(GL_TEXTURE7);
+  current_->mult_map.release();
 
   glViewport(ov[0], ov[1], ov[2], ov[3]);
   glClearColor(cc[0], cc[1], cc[2], cc[3]);

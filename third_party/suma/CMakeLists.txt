@@ -37,6 +37,7 @@ include_directories(
     ${QT5_INCLUDE_DIRS}
     ${GLEW_INCLUDE_DIRS}
     ${GTSAM_INCLUDE_DIRS}
+    ${OpenCV_INCLUDE_DIRS}
     /usr/include/eigen3
     ${rangenet_lib_INCLUDE_DIRS}
     ${TENSORRT_INCLUDE_DIRS}

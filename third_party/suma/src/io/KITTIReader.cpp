@@ -4,6 +4,8 @@
 #include <algorithm>
 #include <cmath>
 #include <fstream>
+#include <cstdlib>
+#include <boost/filesystem.hpp>
 #include <thread>
 
 #include <glow/glutil.h>
@@ -133,6 +135,43 @@ uint32_t KITTIReader::count() const {
   return scan_filenames.size();
 }
 
+namespace {
+// Optional per-point ICP weight multiplier (flag: param point_multiplier_dir). File: <dir>/<seq>/<scan stem>.mult,
+// float32 x N in the order of the .bin points. Absent param => scan.point_mult stays empty (baseline behaviour).
+bool loadPointMultiplier(const rv::ParameterList& params, const std::string& scan_filename, uint32_t num_points,
+                         std::vector<float>& out) {
+  out.clear();
+  if (!params.hasParam("point_multiplier_dir")) return true;
+  if (static_cast<std::string>(params["point_multiplier_dir"]) == "@ones") { out.assign(num_points, 1.0f); return true; }  // m == 1 check
+  const boost::filesystem::path p(scan_filename);
+  const std::string seq = p.parent_path().parent_path().filename().string();
+  const std::string file = static_cast<std::string>(params["point_multiplier_dir"]) + "/" + seq + "/" +
+                           p.stem().string() + ".mult";
+  std::ifstream in(file.c_str(), std::ios::binary);
+  if (!in.is_open()) { std::cerr << "Missing multiplier file: " << file << std::endl; return false; }
+  in.seekg(0, std::ios::end);
+  const uint32_t n = static_cast<uint32_t>(in.tellg() / sizeof(float));
+  in.seekg(0, std::ios::beg);
+  if (n != num_points) { std::cerr << "Multiplier size mismatch: " << file << std::endl; return false; }
+  out.resize(n);
+  in.read(reinterpret_cast<char*>(out.data()), n * sizeof(float));
+  return true;
+}
+
+// Debug: SUMA_DUMP_LABELS_DIR=<dir> writes the labels SuMa++ actually uses as <dir>/<seq>/<stem>.label (uint32 raw ids).
+void maybeDumpLabels(const std::string& scan_filename, const std::vector<float>& labels) {
+  const char* dir = std::getenv("SUMA_DUMP_LABELS_DIR");
+  if (dir == nullptr || *dir == '\0') return;
+  const boost::filesystem::path p(scan_filename);
+  const boost::filesystem::path outdir = boost::filesystem::path(dir) / p.parent_path().parent_path().filename();
+  boost::filesystem::create_directories(outdir);
+  std::vector<uint32_t> raw(labels.size());
+  for (size_t i = 0; i < labels.size(); ++i) raw[i] = static_cast<uint32_t>(labels[i] + 0.5f);
+  std::ofstream out((outdir / (p.stem().string() + ".label")).string().c_str(), std::ios::binary);
+  out.write(reinterpret_cast<const char*>(raw.data()), raw.size() * sizeof(uint32_t));
+}
+}  // namespace
+
 bool KITTIReader::read(uint32_t scan_idx, Laserscan& scan) {
 
   if (scan_idx > scan_filenames.size()) return false;
@@ -169,6 +208,8 @@ bool KITTIReader::read(uint32_t scan_idx, Laserscan& scan) {
   for (uint32_t i = 0; i < num_points; ++i) {
     remissions[i] /= max_remission;
   }
+
+  if (!loadPointMultiplier(params_, scan_filenames[scan_idx], num_points, scan.point_mult)) return false;
   // for semantic map
   std::vector<float> color_mask;
 
@@ -198,6 +239,8 @@ bool KITTIReader::read(uint32_t scan_idx, Laserscan& scan) {
       }
     }
   }
+
+  maybeDumpLabels(scan_filenames[scan_idx], labels);
 
   return true;
 }

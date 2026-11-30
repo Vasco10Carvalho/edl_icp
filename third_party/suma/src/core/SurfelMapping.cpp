@@ -2,6 +2,11 @@
 #include "core/Frame2Model.h"
 
 #include <rv/PrimitiveParameters.h>
+#include <rv/Math.h>
+
+#include <cmath>
+#include <cstdlib>
+#include <iomanip>
 
 #include <fstream>
 #include <sstream>
@@ -328,6 +333,8 @@ void SurfelMapping::initialize(const Laserscan& scan) {
 
   current_labels_.assign(scan.labels_float);
   current_probs_.assign(scan.labels_prob);
+  if (scan.point_mult.size() == scan.size()) current_mult_.assign(scan.point_mult);
+  else current_mult_.assign(std::vector<float>(scan.size(), 1.0f));
 }
 
 float SurfelMapping::getConfidenceThreshold() {
@@ -341,7 +348,7 @@ float SurfelMapping::getConfidenceThreshold() {
 
 void SurfelMapping::preprocess() {
   Stopwatch::tic();
-  preprocessor_.process(current_pts_, *currentFrame_, current_labels_, current_probs_, timestamp_);
+  preprocessor_.process(current_pts_, *currentFrame_, current_labels_, current_probs_, current_mult_, timestamp_);
 
   if (performMapping_) {
     // linearly increase in the beginning the confidence threshold, such that we have some information...
@@ -369,6 +376,89 @@ const std::vector<Eigen::Matrix4f>& SurfelMapping::getLoopClosurePoses() const {
   return loopClosurePoses_;
 }
 
+// ---- Phase 4 point 2: SuMa++ point-to-plane residual at the GT reference increment (label extraction; env-gated, off by default) ----
+namespace {
+struct P4Dump {
+  bool init = false, enabled = false;
+  std::string dir; int every = 4;
+  std::vector<double> ref;  // N x 16 row-major: T_ref(k) = inv(G_{k-1}) G_k in the sensor frame (data frame k -> model frame)
+  std::ofstream incr;
+};
+P4Dump& p4dump() { static P4Dump d; return d; }
+void p4init() {
+  auto& d = p4dump(); if (d.init) return; d.init = true;
+  const char* dir = std::getenv("SUMA_DUMP_ICP_DIR"); const char* ref = std::getenv("SUMA_REF_INCR_FILE");
+  if (!dir || !*dir || !ref || !*ref) return;
+  std::ifstream f(ref, std::ios::binary | std::ios::ate); if (!f) throw std::runtime_error("P4: cannot open SUMA_REF_INCR_FILE");
+  size_t n = f.tellg() / sizeof(double); f.seekg(0); d.ref.resize(n); f.read(reinterpret_cast<char*>(d.ref.data()), n * sizeof(double));
+  d.dir = dir; if (const char* e = std::getenv("SUMA_DUMP_ICP_EVERY")) d.every = std::max(1, std::atoi(e));
+  d.incr.open(d.dir + "/incr.txt", std::ios::app); d.enabled = true;
+}
+}  // namespace
+
+void SurfelMapping::p4DumpResiduals(const Frame::Ptr& data, const Frame::Ptr& model, uint32_t k, const Eigen::Matrix4d& inc) {
+  p4init(); auto& d = p4dump();
+  if (!d.enabled || k == 0 || (k % d.every) != 0 || (k + 1) * 16 > d.ref.size()) return;
+  const uint32_t W = data->vertex_map.width(), H = data->vertex_map.height();
+  const uint32_t MW = model->vertex_map.width(), MH = model->vertex_map.height();
+  std::vector<float> vd(W * H * 4), nd(W * H * 4), sd(W * H * 4), vm(MW * MH * 4), nm(MW * MH * 4);
+  data->vertex_map.download(PixelFormat::RGBA, vd.data()); data->normal_map.download(PixelFormat::RGBA, nd.data());
+  data->semantic_map.download(PixelFormat::RGBA, sd.data());
+  model->vertex_map.download(PixelFormat::RGBA, vm.data()); model->normal_map.download(PixelFormat::RGBA, nm.data());
+  double Tr[16], Te[16];
+  for (int i = 0; i < 16; ++i) { Tr[i] = d.ref[16 * k + i]; Te[i] = inc(i / 4, i % 4); }
+  const float dist_thresh = params_["icp-max-distance"]; const float angle_thresh = std::cos(Math::deg2rad(params_["icp-max-angle"]));
+  const float fov_up = 3.0f, fov_down = -25.0f, fov = std::abs(fov_up) + std::abs(fov_down), pi = 3.14159265358979323846f;
+  struct Res { bool valid; float res, dist, cosang; float n[3]; };  // OBS-STUDY: model normal of the associated pixel
+  // same association/residual as Frame2Model_jacobians.geom: project T*v into the model maps, n_m . (T v - v_m); gates: validity, distance, angle
+  auto eval = [&](const double* T, uint32_t i) {
+    Res r{false, 0, 0, 0, {0, 0, 0}};
+    const float* v = &vd[4 * i]; const float* nn = &nd[4 * i];
+    if (!(v[3] + nn[3] > 1.5f)) return r;
+    double p[3], q[3];
+    for (int a = 0; a < 3; ++a) {
+      p[a] = T[4 * a] * v[0] + T[4 * a + 1] * v[1] + T[4 * a + 2] * v[2] + T[4 * a + 3];
+      q[a] = T[4 * a] * nn[0] + T[4 * a + 1] * nn[1] + T[4 * a + 2] * nn[2];
+    }
+    const float depth = std::sqrt(p[0] * p[0] + p[1] * p[1] + p[2] * p[2]); if (depth < 1e-6f) return r;
+    const float yaw = std::atan2(p[1], p[0]), pitch = -std::asin(p[2] / depth);
+    const float ix = 0.5f * ((-yaw / pi) + 1.0f) * MW, iy = (1.0f - (pitch * 180.0f / pi + fov_up) / fov) * MH;
+    if (ix < 0 || ix >= MW || iy < 0 || iy >= MH) return r;
+    const uint32_t j = static_cast<uint32_t>(iy) * MW + static_cast<uint32_t>(ix);
+    const float* m = &vm[4 * j]; const float* mn = &nm[4 * j];
+    if (!(m[3] + mn[3] > 1.5f)) return r;
+    const float dx = m[0] - p[0], dy = m[1] - p[1], dz = m[2] - p[2];
+    r.n[0] = mn[0]; r.n[1] = mn[1]; r.n[2] = mn[2];
+    r.valid = true; r.dist = std::sqrt(dx * dx + dy * dy + dz * dz); r.cosang = mn[0] * q[0] + mn[1] * q[1] + mn[2] * q[2];
+    r.res = mn[0] * (p[0] - m[0]) + mn[1] * (p[1] - m[1]) + mn[2] * (p[2] - m[2]);
+    return r;
+  };
+  struct Rec { float x, y, z, rr, dr, cr, re, de, ce; uint8_t flags, label; uint16_t pad; } rec;
+  std::ostringstream name; name << d.dir << "/" << std::setw(6) << std::setfill('0') << k << ".icp";
+  std::ofstream out(name.str(), std::ios::binary);
+  // OBS-STUDY (env SUMA_DUMP_ICP_NORMALS, default off): second file <k>.nrm, one record per record of <k>.icp, same order:
+  // float n_ref[3] (model normal of the pixel associated at the GT reference increment), float n_est[3] (same at the estimated increment); model frame.
+  const bool dump_n = std::getenv("SUMA_DUMP_ICP_NORMALS") != nullptr;
+  std::ofstream outn; if (dump_n) outn.open(d.dir + "/" + name.str().substr(name.str().rfind('/') + 1, 6) + ".nrm", std::ios::binary);
+  for (uint32_t i = 0; i < W * H; ++i) {
+    const Res a = eval(Tr, i), b = eval(Te, i);
+    if (!a.valid && !b.valid) continue;
+    const float* v = &vd[4 * i];
+    rec.x = v[0]; rec.y = v[1]; rec.z = v[2]; rec.rr = a.res; rec.dr = a.dist; rec.cr = a.cosang; rec.re = b.res; rec.de = b.dist; rec.ce = b.cosang;
+    rec.flags = (a.valid ? 1 : 0) | ((a.valid && a.dist <= dist_thresh && a.cosang >= angle_thresh) ? 2 : 0) | (b.valid ? 4 : 0) |
+                ((b.valid && b.dist <= dist_thresh && b.cosang >= angle_thresh) ? 8 : 0);
+    rec.label = static_cast<uint8_t>(std::lround(sd[4 * i] * 255.0f)); rec.pad = 0;
+    out.write(reinterpret_cast<const char*>(&rec), sizeof(rec));
+    if (dump_n) { float nn6[6] = {a.n[0], a.n[1], a.n[2], b.n[0], b.n[1], b.n[2]}; outn.write(reinterpret_cast<const char*>(nn6), sizeof(nn6)); }
+  }
+}
+
+void SurfelMapping::p4DumpIncrement(const Eigen::Matrix4d& inc, uint32_t k) {
+  p4init(); auto& d = p4dump(); if (!d.enabled) return;
+  d.incr << k; for (int r = 0; r < 4; ++r) for (int c = 0; c < 4; ++c) d.incr << ' ' << std::setprecision(10) << inc(r, c);
+  d.incr << '\n'; d.incr.flush();
+}
+
 void SurfelMapping::updatePose() {
   if (!initialize_identity_) {
     T0 = lastIncrement_;  // take last pose increment for initialization.
@@ -394,6 +484,8 @@ void SurfelMapping::updatePose() {
   statistics_["num_iterations"] = gn_->iterationCount();
 
   Eigen::Matrix4d increment = gn_->pose();
+  p4DumpIncrement(increment, timestamp_);
+  p4DumpResiduals(currentFrame_, performMapping_ ? map_->newMapFrame() : lastFrame_, timestamp_, increment);  // before the model is re-rendered
 
   Eigen::Matrix4d delta = lastIncrement_.inverse() * increment;
 

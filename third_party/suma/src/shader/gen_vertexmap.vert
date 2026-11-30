@@ -10,10 +10,12 @@
 layout (location = 0) in vec4 position; // x, y, z, 1
 layout (location = 1) in float label; // x
 layout (location = 2) in float prob; // x
+layout (location = 3) in float mult; // EDL per-point multiplier
 
 out vec4 vertex_coord; // coordinate of the vertex producing this pixel.
 out float vert_label;
 out float vert_label_prob;
+out float vert_mult;
 
 const float pi = 3.14159265358979323846f;
 const float inv_pi = 0.31830988618379067154f;
@@ -74,6 +76,7 @@ void main()
 {
   vert_label = label;
   vert_label_prob = prob;
+  vert_mult = mult;
 
   float fov = abs(fov_up) + abs(fov_down);
   float depth = length(position.xyz);

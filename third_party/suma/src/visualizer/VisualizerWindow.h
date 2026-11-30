@@ -64,6 +64,8 @@ class VisualizerWindow : public QMainWindow {
 
  protected:
   void updatePlaybackControls();
+  void handleAutoCompletion();
+  void savePosesToPaths(const QString& pose_path, const QString& runtime_path);
 
   void initilizeKITTIrobot();
   void printResultStatistics(const std::vector<Eigen::Matrix4f>& gt_poses,
@@ -99,6 +101,7 @@ class VisualizerWindow : public QMainWindow {
 
   Eigen::Matrix4f adjustment_{Eigen::Matrix4f::Identity()};
   bool parameterUpdateNeeded_{false};
+  bool autoCompletionHandled_{false};
   uint32_t history_stride_{1};
   float scanFrequency{10.0f};
 

@@ -117,7 +117,7 @@ void Preprocessing::setParameters(const rv::ParameterList& params) {
 }
 
 /** \brief pre-process the point cloud (validity map, vertex map, normal map, ... etc.) and store results in frame. **/
-void Preprocessing::process(glow::GlBuffer<rv::Point3f>& points, Frame& frame, glow::GlBuffer<float>& labels, glow::GlBuffer<float>& probs, uint32_t timestamp_) {
+void Preprocessing::process(glow::GlBuffer<rv::Point3f>& points, Frame& frame, glow::GlBuffer<float>& labels, glow::GlBuffer<float>& probs, glow::GlBuffer<float>& mult, uint32_t timestamp_) {
   CheckGlError();
 
   frame.points.assign(points);
@@ -143,6 +143,8 @@ void Preprocessing::process(glow::GlBuffer<rv::Point3f>& points, Frame& frame, g
   vao_points_.enableVertexAttribute(1);
   vao_points_.setVertexAttribute(2, probs, 1, AttributeType::FLOAT, false, 1 * sizeof(float), (void*)(5* sizeof(float)));
   vao_points_.enableVertexAttribute(2);
+  vao_points_.setVertexAttribute(3, mult, 1, AttributeType::FLOAT, false, 1 * sizeof(float), nullptr);
+  vao_points_.enableVertexAttribute(3);
 
   // 1. pass: generate raw vertex map:
 
@@ -153,7 +155,11 @@ void Preprocessing::process(glow::GlBuffer<rv::Point3f>& points, Frame& frame, g
   assert(semanticbuffer_.valid());
 
   semanticbuffer_.attach(FramebufferAttachment::COLOR1, frame.semantic_map);
+  semanticbuffer_.attach(FramebufferAttachment::COLOR2, frame.mult_map);  // per-point multiplier, same z-buffered point
   semanticbuffer_.bind();
+  GLenum buffs3[] = {GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1, GL_COLOR_ATTACHMENT2};
+  GLenum buffs2[] = {GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1};
+  glDrawBuffers(3, buffs3);
 
   glDepthFunc(GL_LESS);
 
@@ -243,6 +249,7 @@ void Preprocessing::process(glow::GlBuffer<rv::Point3f>& points, Frame& frame, g
   semanticbuffer_.attach(FramebufferAttachment::COLOR0, frame.normal_map);
   semanticbuffer_.attach(FramebufferAttachment::COLOR1, erode_semantic_map);
   semanticbuffer_.bind();
+  glDrawBuffers(2, buffs2);  // this pass writes only COLOR0/COLOR1 (keep mult_map from pass 1 untouched)
 
   glActiveTexture(GL_TEXTURE0);
   if (filterVertexmap_)

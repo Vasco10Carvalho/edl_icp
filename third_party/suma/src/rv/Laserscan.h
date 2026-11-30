@@ -67,6 +67,7 @@ class Laserscan
     std::vector<Point3f> labels_;
     std::vector<float> labels_float;
     std::vector<float> labels_prob;
+    std::vector<float> point_mult;  // EDL: optional per-point ICP weight multiplier (empty = off)
     
     const Point3f& label(uint32_t i) const;
 

@@ -22,6 +22,10 @@
 
 #include <rv/Stopwatch.h>
 #include <opencv2/core/core.hpp>
+#include <QCoreApplication>
+#include <QDir>
+#include <QFileInfo>
+#include <QtGui/QImage>
 
 #ifdef QUERY_MEMORY_NV
 #define GL_GPU_MEM_INFO_TOTAL_AVAILABLE_MEM_NVX 0x9048
@@ -30,6 +34,25 @@
 #include <QMessageBox>
 using namespace rv;
 using namespace glow;
+
+namespace {
+bool envFlagEnabled(const char* name) {
+  if (!qEnvironmentVariableIsSet(name)) return false;
+
+  QString value = qEnvironmentVariable(name).trimmed().toLower();
+  return !(value.isEmpty() || value == "0" || value == "false" || value == "no");
+}
+
+QString envPath(const char* name) {
+  return qEnvironmentVariable(name).trimmed();
+}
+
+bool ensureParentDirectoryExists(const QString& path) {
+  QFileInfo info(path);
+  QDir parent = info.dir();
+  return parent.exists() || parent.mkpath(".");
+}
+}  // namespace
 
 VisualizerWindow::VisualizerWindow(int argc, char** argv) {
   ui_.setupUi(this);
@@ -414,6 +437,7 @@ void VisualizerWindow::openFile(const QString& filename) {
       uint32_t N = reader_->count();
       precomputed_.resize(N);
       oldPoses_.resize(N);
+      autoCompletionHandled_ = false;
 
       for (uint32_t i = 0; i < N; ++i) {
         precomputed_[i] = false;
@@ -508,6 +532,23 @@ void VisualizerWindow::openFile(const QString& filename) {
       ui_.sldTimeline->setMaximum(reader_->count() - 1);
       if (ui_.sldTimeline->value() == 0) setScan(0);  // triggers update of scan.
       ui_.sldTimeline->setValue(0);
+
+      if (envFlagEnabled("SUMA_FAST_MODE")) {
+        ui_.chkFastMode->setChecked(true);
+      }
+
+      if (envFlagEnabled("SUMA_AUTOPLAY")) {
+        // Let the Qt event loop and OpenGL widget settle before starting batch
+        // playback. A zero-delay callback was intermittent on remote X displays.
+        auto startAutoplay = [this]() {
+          if (reader_ != nullptr && currentScanIdx_ < reader_->count() - 1 && !timer_.isActive()) {
+            std::cout << "Starting automatic playback." << std::endl;
+            play(true);
+          }
+        };
+        QTimer::singleShot(250, this, startAutoplay);
+        QTimer::singleShot(2000, this, startAutoplay);
+      }
     }
     else {
       std::cerr << "SuMa++ will fail because of wrong format of input LiDAR scans" << std::endl;
@@ -566,6 +607,7 @@ void VisualizerWindow::nextScan() {
     if (ui_.btnPlay->isChecked()) {
       play(false);
     }
+    handleAutoCompletion();
   }
 
   updatePlaybackControls();
@@ -847,45 +889,85 @@ void VisualizerWindow::initializeGraph() {
 
 void VisualizerWindow::savePoses() {
   QString save_path = "~";
-  QString retValue = QFileDialog::getSaveFileName(this, "Save poses", save_path, "Pose file(*.txt)");
+  QString pose_path = envPath("SUMA_SAVE_POSES_PATH");
+  if (pose_path.isEmpty()) {
+    pose_path = QFileDialog::getSaveFileName(this, "Save poses", save_path, "Pose file(*.txt)");
+  }
 
-  if (!retValue.isNull() && fusion_ != nullptr) {
-        Eigen::Matrix4f T_cam_velo = calib_["Tr"];
-        Eigen::Matrix4f T_velo_cam = calib_["Tr"].inverse();
+  if (pose_path.isEmpty()) return;
 
-    std::ofstream out(retValue.toStdString());
+  QString runtime_path = envPath("SUMA_SAVE_RUNTIME_PATH");
+  if (runtime_path.isEmpty()) {
+    runtime_path = QFileDialog::getSaveFileName(this, "Save runtime", save_path, "runtime file(*.txt)");
+  }
 
-    auto poses = fusion_->getOptimizedPoses();
+  savePosesToPaths(pose_path, runtime_path);
+}
 
-    for (uint32_t i = 0; i < poses.size(); ++i) {
-        Eigen::Matrix4f pose = T_cam_velo * poses[i].cast<float>() * T_velo_cam;
-      for (uint32_t r = 0; r < 3; ++r) {
-        for (uint32_t c = 0; c < 4; ++c) {
-          out << ((r == 0 && c == 0) ? "" : " ") << pose(r, c);
-        }
+void VisualizerWindow::savePosesToPaths(const QString& pose_path, const QString& runtime_path) {
+  if (pose_path.isEmpty() || fusion_ == nullptr) return;
+  if (!ensureParentDirectoryExists(pose_path)) {
+    std::cerr << "Could not create output directory for poses: " << pose_path.toStdString() << std::endl;
+    return;
+  }
+
+  Eigen::Matrix4f T_cam_velo = Eigen::Matrix4f::Identity();
+  Eigen::Matrix4f T_velo_cam = Eigen::Matrix4f::Identity();
+  if (calib_.exists("Tr")) {
+    T_cam_velo = calib_["Tr"];
+    T_velo_cam = calib_["Tr"].inverse();
+  }
+
+  std::ofstream out(pose_path.toStdString());
+  auto poses = fusion_->getOptimizedPoses();
+
+  for (uint32_t i = 0; i < poses.size(); ++i) {
+    Eigen::Matrix4f pose = T_cam_velo * poses[i].cast<float>() * T_velo_cam;
+    for (uint32_t r = 0; r < 3; ++r) {
+      for (uint32_t c = 0; c < 4; ++c) {
+        out << ((r == 0 && c == 0) ? "" : " ") << pose(r, c);
       }
-      out << std::endl;
     }
+    out << std::endl;
+  }
 
-    out.close();
+  out.close();
+  std::cout << "Saved poses to " << pose_path.toStdString() << std::endl;
 
-    std::cout << "Saved poses." << std::endl;
+  if (runtime_path.isEmpty()) return;
+  if (!ensureParentDirectoryExists(runtime_path)) {
+    std::cerr << "Could not create output directory for runtime: " << runtime_path.toStdString() << std::endl;
+    return;
+  }
 
-    QString retValue1 = QFileDialog::getSaveFileName(this, "Save runtime", save_path, "runtime file(*.txt)");
+  std::ofstream out_runtime(runtime_path.toStdString());
+  out_runtime << "# initialization preprocessing icp loop mapping" << std::endl;
+  for (uint32_t i = 0; i < statistics.size(); ++i) {
+    out_runtime << i << " ";
+    out_runtime << statistics[i]["initialize-time"] << " ";
+    out_runtime << statistics[i]["preprocessing-time"] << " ";
+    out_runtime << statistics[i]["icp-time"] << " ";
+    out_runtime << statistics[i]["loop-time"] << " ";
+    out_runtime << statistics[i]["mapping-time"] << " ";
+    out_runtime << statistics[i]["complete-time"] << std::endl;
+  }
+  out_runtime.close();
+  std::cout << "Saved runtime to " << runtime_path.toStdString() << std::endl;
+}
 
-    std::ofstream out_runtime(retValue1.toStdString());
+void VisualizerWindow::handleAutoCompletion() {
+  if (autoCompletionHandled_) return;
 
-    out_runtime << "# initialization preprocessing icp loop mapping" << std::endl;
-    for (uint32_t i = 0; i < statistics.size(); ++i) {
-      out_runtime << i << " ";
-      out_runtime << statistics[i]["initialize-time"] << " ";
-      out_runtime << statistics[i]["preprocessing-time"] << " ";
-      out_runtime << statistics[i]["icp-time"] << " ";
-      out_runtime << statistics[i]["loop-time"] << " ";
-      out_runtime << statistics[i]["mapping-time"] << " ";
-      out_runtime << statistics[i]["complete-time"] << std::endl;
-    }
-    out_runtime.close();
-    std::cout << "Saved runtime." << std::endl;
+  QString pose_path = envPath("SUMA_SAVE_POSES_PATH");
+  QString runtime_path = envPath("SUMA_SAVE_RUNTIME_PATH");
+  bool auto_exit = envFlagEnabled("SUMA_AUTOEXIT_ON_DONE");
+
+  if (pose_path.isEmpty() && runtime_path.isEmpty() && !auto_exit) return;
+
+  autoCompletionHandled_ = true;
+  savePosesToPaths(pose_path, runtime_path);
+
+  if (auto_exit) {
+    QTimer::singleShot(0, qApp, &QCoreApplication::quit);
   }
 }

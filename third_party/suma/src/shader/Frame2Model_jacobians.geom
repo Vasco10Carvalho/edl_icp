@@ -17,6 +17,18 @@ uniform sampler2DRect normal_data;
 
 uniform sampler2DRect semantic_model; // [0,width]
 uniform sampler2DRect semantic_data;
+uniform sampler2DRect mult_data;   // EDL per-point multiplier of the data scan (x)
+uniform int use_point_mult;        // 0 = off (baseline)
+// ---- OBS-VARIANT BEGIN (observability safeguard; env-gated, default off) ----
+uniform int obs_enabled;           // 0 = off
+uniform float obs_tau_n;           // |n_x| above which a correspondence constrains x
+uniform float obs_tau_w;           // semantic multiplier below which the safeguard acts
+uniform float obs_w_floor;         // minimum multiplier for such correspondences
+// ---- OBS-VARIANT END ----
+// ---- S-COMBINE BEGIN (S weight and semantic weight averaged; env-gated, default off) ----
+uniform int combine_enabled;       // 0 = off (A/B behave as before)
+uniform float combine_alpha;       // share of the S weight in the average (0.5 = arithmetic mean)
+// ---- S-COMBINE END ----
 
 uniform float distance_thresh;
 uniform float angle_thresh;
@@ -155,6 +167,18 @@ void main()
            weight *= (1 - data_label_prob);
         else
            weight *= data_label_prob;
+      }
+
+      if(use_point_mult != 0)
+      {
+        float m_sem = texture(mult_data, texCoords).x;
+        // ---- OBS-VARIANT BEGIN: keep weight on points whose model normal constrains x (n_m: model normal of the correspondence) ----
+        if(obs_enabled != 0 && abs(n_m.x) > obs_tau_n && m_sem < obs_tau_w) m_sem = max(m_sem, obs_w_floor);
+        // ---- OBS-VARIANT END ----
+        // ---- S-COMBINE BEGIN: w = a*w_S + (1-a)*w_sem, with w_sem = w_S*m  =>  multiplier a + (1-a)*m ----
+        if(combine_enabled != 0) m_sem = combine_alpha + (1.0 - combine_alpha) * m_sem;
+        // ---- S-COMBINE END ----
+        weight *= m_sem;
       }
 
       if(inlier)

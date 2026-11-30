@@ -53,7 +53,7 @@ class Preprocessing {
   /** \brief pre-process the point cloud (vertex map, normal map, semantic_map, ... etc.)
    * and store results in frame. **/
   void process(glow::GlBuffer<rv::Point3f>& points, Frame& frame, glow::GlBuffer<float>& labels,
-               glow::GlBuffer<float>& probs, uint32_t timestamp_);
+               glow::GlBuffer<float>& probs, glow::GlBuffer<float>& mult, uint32_t timestamp_);
 
   void setCalibration(const KITTICalibration& calib); // for semantic map
 

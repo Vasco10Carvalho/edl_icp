@@ -29,6 +29,7 @@ class Frame {
         vertex_map(width, height, glow::TextureFormat::RGBA_FLOAT),
         normal_map(width, height, glow::TextureFormat::RGBA_FLOAT),
         semantic_map(width, height, glow::TextureFormat::RGBA_FLOAT), // for semantic map
+        mult_map(width, height, glow::TextureFormat::RGBA_FLOAT),     // EDL per-point multiplier (x)
   residual_map(width, height, glow::TextureFormat::RGBA_FLOAT)
   {
     points.reserve(150000);
@@ -43,6 +44,9 @@ class Frame {
     semantic_map.setMinifyingOperation(glow::TexRectMinOp::NEAREST);
     semantic_map.setMagnifyingOperation(glow::TexRectMagOp::NEAREST);
     semantic_map.setWrapOperation(glow::TexRectWrapOp::CLAMP_TO_BORDER, glow::TexRectWrapOp::CLAMP_TO_BORDER);
+    mult_map.setMinifyingOperation(glow::TexRectMinOp::NEAREST);
+    mult_map.setMagnifyingOperation(glow::TexRectMagOp::NEAREST);
+    mult_map.setWrapOperation(glow::TexRectWrapOp::CLAMP_TO_BORDER, glow::TexRectWrapOp::CLAMP_TO_BORDER);
     CheckGlError();
   }
 
@@ -55,6 +59,7 @@ class Frame {
     points.assign(other.points);
     residual_map.copy(other.residual_map);
     semantic_map.copy(other.semantic_map);
+    mult_map.copy(other.mult_map);
     map = other.map;
 
     pose = other.pose;
@@ -66,6 +71,7 @@ class Frame {
   glow::GlTextureRectangle vertex_map;  // (x,y,z) & w encodes validity
   glow::GlTextureRectangle normal_map;  // (x,y,z) & w encodes validity
   glow::GlTextureRectangle semantic_map; // for semantic map
+  glow::GlTextureRectangle mult_map;     // EDL per-point multiplier
 
   glow::GlBuffer<rv::Point3f> points{glow::BufferTarget::ARRAY_BUFFER, glow::BufferUsage::DYNAMIC_DRAW};
   glow::GlBuffer<float> labels{glow::BufferTarget::ARRAY_BUFFER, glow::BufferUsage::DYNAMIC_DRAW};
