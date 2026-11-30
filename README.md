@@ -1,11 +1,8 @@
 # edl_icp
 
 Pesos por ponto aprendidos, com incerteza (Evidential Deep Learning, EDL), para o ICP da odometria LiDAR do SuMa++.
-Código da dissertação de mestrado: treino das redes, geração dos multiplicadores por ponto, SuMa++ modificado para os
-ler, e scripts de corrida e avaliação no KITTI.
 
-> Neste repositório **não** estão: os resultados, os resíduos extraídos, os datasets, nem a variante de pesos por classe
-> (lambda / "g_exact"). Ver [O que não está incluído](#o-que-não-está-incluído).
+> Neste repositório **não** estão: os resultados, os resíduos extraídos, os datasets. Ver [O que não está incluído](#o-que-não-está-incluído).
 
 ## Ideia
 
@@ -134,8 +131,6 @@ Exige GPU NVIDIA (`--gpus all`) e X11 (o visualizador Qt abre mesmo em modo auto
 
 - **Resultados** (tabelas, CSV, plots, relatórios) e **resíduos/datasets** extraídos.
 - **Datasets** (SemanticKITTI, RELLIS-3D).
-- **Variante de pesos por classe (lambda / "g_exact")** do SuMa++ e as configs `G*.xml`. Os scripts que correm o cenário G
-  (por exemplo `p4_baselines.sh`, `p4_nolc.sh`, `p4_pilot.sh`) mencionam-no, mas esta parte não funciona sem essa variante.
 - **Diagnósticos do SuMa++ que dependiam do código da árvore de trabalho do artigo**: CSV de tracking por frame
   (`SUMA_TRACKING_DIAGNOSTICS_PATH`) e dump do pose graph (`SUMA_PGO_DUMP_DIR`). Os scripts em `scripts/diagnostics/` e
   `scripts/observability/obs_check.py` precisam deles.
