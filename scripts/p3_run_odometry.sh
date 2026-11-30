@@ -1,11 +1,12 @@
 #!/bin/bash
 # Phase 3 odometry: full sequences, cold start at frame 0. Usage: bash scripts/p3_run_odometry.sh <date> [parallel=6]
 # variants: base (unmodified KISS-ICP), L (GM x lambda V2), A, B, Brn (model of the fold that EXCLUDES the sequence)
+source "$(dirname "${BASH_SOURCE[0]}")/paths.sh"
 cd "$(dirname "$0")/.." || exit 1
 SEED=${SEED:-0}; PFX=p3; [ "$SEED" != "0" ] && PFX=p3s$SEED
 export EDL_DATE=$1
 D=$1; P=${2:-6}; VARS=${3:-"base L A B Brn"}
-DATA=/home/antonio/workspace/partilha_remota/datasets/kitti_odometry/dataset/sequences
+DATA=$KITTI_ROOT/sequences
 fold_of() { python3 - "$1" <<'PY'
 import sys, yaml
 c = yaml.safe_load(open("configs/phase3.yaml"))["folds"]

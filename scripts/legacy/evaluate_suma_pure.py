@@ -18,7 +18,8 @@ from pathlib import Path
 
 HOME = Path.home()
 EVAL_DIR = HOME / "SuMa++2204/evaluation"
-GT_DIR = Path("/media/antonio/Hard Disk1/datasets/semanticKITTI/raw/dataset/poses")
+import sys as _sys; _sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src")); from edl_icp.paths import KITTI_ROOT
+GT_DIR = (KITTI_ROOT / "poses")
 RESULTS_DIR = EVAL_DIR / "final_results"
 RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 

@@ -11,8 +11,9 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-GT = Path("/home/antonio/workspace/partilha_remota/datasets/kitti_odometry/dataset/poses")
-REPO_EVAL = Path("/media/antonio/Hard Disk2/SuMa++/scripts/evaluate_kitti_odometry.py")
+import sys as _sys; _sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src")); from edl_icp.paths import KITTI_ROOT, get as get_path
+GT = (KITTI_ROOT / "poses")
+REPO_EVAL = Path(get_path("SUMA_REPO_EVAL", "/nonexistent/evaluate_kitti_odometry.py"))
 SEQS = [f"{i:02d}" for i in range(11)]
 
 def load_legacy():

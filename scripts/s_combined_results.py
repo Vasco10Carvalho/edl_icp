@@ -6,9 +6,10 @@ from pathlib import Path
 import numpy as np
 ROOT = Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT / "scripts"))
 import eval_kitti as K
-GT = Path("/home/antonio/workspace/partilha_remota/datasets/kitti_odometry/dataset/poses")
+import sys as _sys; _sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src")); from edl_icp.paths import KITTI_ROOT, WORK_DIR
+GT = (KITTI_ROOT / "poses")
 SEQS = [f"{i:02d}" for i in range(1, 11)]
-RUNS = Path("/home/antonio/edl_icp_local/s_comb_runs"); E = ROOT / "experiments"
+RUNS = (WORK_DIR / "s_comb_runs"); E = ROOT / "experiments"
 def ev(path, s):
     p = Path(path) / "poses" / f"{s}.txt"
     if not p.exists() or p.stat().st_size == 0: return None

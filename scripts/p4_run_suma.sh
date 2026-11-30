@@ -3,9 +3,10 @@
 # usage: bash scripts/p4_run_suma.sh <config.xml> <out_dir> <image> <seq> [seq...]
 # env:   MULT_MOUNT=<host dir with per-scan .mult files> (optional; mounted at /mult; requires a config with point_multiplier_dir)
 set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/paths.sh"
 CFG="$1"; OUT="$2"; IMAGE="$3"; shift 3
-DATA=/home/antonio/workspace/partilha_remota/datasets/kitti_odometry/dataset
-MODELS=/home/antonio/edl_icp_local/suma_build/models
+DATA=$KITTI_ROOT
+MODELS=$SUMA_MODELS
 unset SUMA_FAST_MODE SUMA_PGO_SYNC SUMA_PGO_DIRECT
 mkdir -p "$OUT/poses" "$OUT/logs" "$OUT/configs"
 cp "$CFG" "$OUT/configs/config.xml"

@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Part 1: seq 04, S + KA KB CA CB PA PB (no loop closure), instrumented build with model-normal dump (SUMA_DUMP_ICP_NORMALS) + tracking CSV + ICP residual dump.
-# usage: run_obs04.sh <image>   -> /home/antonio/edl_icp_local/obs04/<cfg>
+# usage: run_obs04.sh <image>   -> $EDL_WORK/obs04/<cfg>
 set -u
+source "$(dirname "${BASH_SOURCE[0]}")/../paths.sh"
 cd "$(dirname "$0")/../.."
-IMG=${1:-semantic_suma:edl4o}; R=/home/antonio/edl_icp_local/obs04; ML=/home/antonio/edl_icp_local; C=$(pwd)/configs/suma
+IMG=${1:-semantic_suma:edl4o}; R=$EDL_WORK/obs04; ML=$EDL_WORK; C=$(pwd)/configs/suma
 export TRACK_DIAG=1 DUMP_NORMALS=1 REF_DIR=$ML/ref_incr ICP_EVERY=1
 run() { export ICP_DUMP_ROOT=$R/$1/dump; mkdir -p $ICP_DUMP_ROOT
   if [ -n "$3" ]; then MULT_MOUNT=$3 bash scripts/p4_run_suma.sh $2 $R/$1 $IMG 04; else bash scripts/p4_run_suma.sh $2 $R/$1 $IMG 04; fi; }

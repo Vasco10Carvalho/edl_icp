@@ -14,7 +14,8 @@ from scipy.stats import spearmanr
 ROOT = Path(__file__).resolve().parents[2]; sys.path.insert(0, str(ROOT / "src")); sys.path.insert(0, str(ROOT / "scripts"))
 from edl_icp.semantics import _LUT, CLASS_NAMES    # noqa: E402
 import eval_kitti as K                              # noqa: E402
-DS = Path("/home/antonio/workspace/partilha_remota/datasets/kitti_odometry/dataset"); SEQ = DS / "sequences/00"; OUT = ROOT / "experiments/diag_seq04_seq00/seq00"
+import sys as _sys; _sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src")); from edl_icp.paths import KITTI_ROOT, WORK_DIR
+DS = KITTI_ROOT; SEQ = DS / "sequences/00"; OUT = ROOT / "experiments/diag_seq04_seq00/seq00"
 GT = K.load(DS / "poses/00.txt")
 Tr = np.eye(4); Tr[:3, :] = np.array([float(x) for x in [l for l in open(SEQ / "calib.txt") if l.startswith("Tr:")][0].split()[1:]]).reshape(3, 4)
 Tv = np.stack([np.linalg.inv(Tr) @ g @ Tr for g in GT])          # velodyne-frame poses
@@ -39,7 +40,7 @@ def frame_stats(i, step_next=1):
     r["cons_matched"] = m.mean(); r["hist"] = np.bincount(pr, minlength=20) / len(pr)
     return r
 # per-frame incremental error of the no-LC run (for the correlation with label metrics)
-est = K.load("/home/antonio/edl_icp_local/suma_runs/nolc_S_r1/poses/00.txt")
+est = K.load(WORK_DIR / "suma_runs/nolc_S_r1/poses/00.txt")
 inc_err = np.zeros(len(est))
 for i in range(1, len(est)):
     E = np.linalg.inv(np.linalg.inv(est[i - 1]) @ est[i]) @ (np.linalg.inv(GT[i - 1]) @ GT[i]); inc_err[i] = np.linalg.norm(E[:3, 3])

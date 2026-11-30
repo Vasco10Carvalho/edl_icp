@@ -5,3 +5,4 @@ data/
 experiments/
 logs/
 build/
+paths.local.env

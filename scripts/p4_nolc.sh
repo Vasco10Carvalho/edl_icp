@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Phase 4 without loop closure (close-loops=false). usage: p4_nolc.sh <stream: S|G|P>
 set -u
+source "$(dirname "${BASH_SOURCE[0]}")/paths.sh"
 cd "$(dirname "$0")/.."
-R=/home/antonio/edl_icp_local/suma_runs; IMG=semantic_suma:edl4m; C=$(pwd)/configs/suma; L=experiments/p4_logs; ML=/home/antonio/edl_icp_local
+R=$EDL_WORK/suma_runs; IMG=semantic_suma:edl4m; C=$(pwd)/configs/suma; L=experiments/p4_logs; ML=$EDL_WORK
 case $1 in
   S|G)
     for run in 1; do bash scripts/p4_run_suma.sh $C/${1}_nolc.xml $R/nolc_${1}_r$run $IMG 01 02 03 04 05 06 07 08 09 10 00; done ;;

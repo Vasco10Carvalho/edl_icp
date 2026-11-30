@@ -6,10 +6,11 @@ import sys, re
 from pathlib import Path
 import numpy as np
 ROOT = Path(__file__).resolve().parents[2]; sys.path.insert(0, str(ROOT / "scripts")); import eval_kitti as K
-DS = Path("/home/antonio/workspace/partilha_remota/datasets/kitti_odometry/dataset"); GT = K.load(DS / "poses/00.txt")
+import sys as _sys; _sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src")); from edl_icp.paths import KITTI_ROOT, WORK_DIR
+DS = KITTI_ROOT; GT = K.load(DS / "poses/00.txt")
 Tr = np.eye(4); Tr[:3, :] = np.array([float(x) for x in [l for l in open(DS / "sequences/00/calib.txt") if l.startswith("Tr:")][0].split()[1:]]).reshape(3, 4)
 Tv = np.stack([np.linalg.inv(Tr) @ g @ Tr for g in GT])
-f = sorted(Path("/home/antonio/edl_icp_local/diag00/pgo_dump").glob("posegraph_preopt_*.txt"), key=lambda p: int(re.findall(r"\d+", p.name)[-1]))[0]
+f = sorted((WORK_DIR / "diag00/pgo_dump").glob("posegraph_preopt_*.txt"), key=lambda p: int(re.findall(r"\d+", p.name)[-1]))[0]
 print("dump:", f.name)
 E = []
 for l in open(f):

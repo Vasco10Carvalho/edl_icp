@@ -5,7 +5,8 @@ import sys
 from pathlib import Path
 import numpy as np
 ROOT = Path(__file__).resolve().parents[2]; sys.path.insert(0, str(ROOT / "scripts")); import eval_kitti as K
-D = Path("/home/antonio/edl_icp_local/diag00"); GT = K.load("/home/antonio/workspace/partilha_remota/datasets/kitti_odometry/dataset/poses/00.txt")
+import sys as _sys; _sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src")); from edl_icp.paths import KITTI_ROOT, WORK_DIR
+D = (WORK_DIR / "diag00"); GT = K.load(KITTI_ROOT / "poses/00.txt")
 L = np.genfromtxt(D / "S_lc/logs/tracking_00.csv", delimiter=",", names=True); N = np.genfromtxt(D / "S_nolc/logs/tracking_00.csv", delimiter=",", names=True)
 out = []; P = out.append
 for nm, d in (("S_lc", "S_lc"), ("S_nolc", "S_nolc")):

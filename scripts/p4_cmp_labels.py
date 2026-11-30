@@ -5,7 +5,8 @@ from pathlib import Path
 import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from edl_icp.semantics import _LUT
-DATA = Path("/home/antonio/workspace/partilha_remota/datasets/kitti_odometry/dataset/sequences")
+import sys as _sys; _sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src")); from edl_icp.paths import KITTI_ROOT
+DATA = (KITTI_ROOT / "sequences")
 if __name__ == "__main__":
     root = Path(sys.argv[1]); tot = eq_raw = eq_cls = 0; rows = []
     for spec in sys.argv[2:]:

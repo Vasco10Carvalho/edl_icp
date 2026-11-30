@@ -4,8 +4,9 @@ from pathlib import Path
 import numpy as np
 ROOT = Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT / "scripts"))
 import eval_kitti as K
-GT = Path("/home/antonio/workspace/partilha_remota/datasets/kitti_odometry/dataset/poses")
-RUNS = Path("/home/antonio/edl_icp_local/s_comb_runs"); E = ROOT / "experiments"
+import sys as _sys; _sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src")); from edl_icp.paths import KITTI_ROOT, WORK_DIR
+GT = (KITTI_ROOT / "poses")
+RUNS = (WORK_DIR / "s_comb_runs"); E = ROOT / "experiments"
 SEQ = [f"{i:02d}" for i in range(1, 11)]; CF = ["KA", "KB", "CA", "CB", "PA", "PB"]
 def ev(d, s):
     p = Path(d) / "poses" / f"{s}.txt"

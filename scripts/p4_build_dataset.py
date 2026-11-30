@@ -3,7 +3,7 @@ Per dumped frame k: keep pixels that are inliers at the GT reference increment (
 GT reference (tracking lost / corrupted map: |dt|>0.3 m or |dR|>1 deg), match each pixel's raw xyz to the raw scan point, compute the Phase 3
 features on the FULL raw scan (kNN k=20, r=0.5), class = RangeNet label used online (LUT to the 20 classes). Target = |point-to-plane residual| at
 the reference pose (label only, GT never an input). Also stores the residual at the estimated pose (for the noise floor).
-Usage: python scripts/p4_build_dataset.py [--max-per-frame 8000] [--workers 6] [seq ...]  ->  /home/antonio/edl_icp_local/p4_data/<seq>.npz
+Usage: python scripts/p4_build_dataset.py [--max-per-frame 8000] [--workers 6] [seq ...]  ->  $EDL_WORK/p4_data/<seq>.npz
 """
 import argparse, sys
 from multiprocessing import Pool
@@ -13,8 +13,9 @@ from scipy.spatial import cKDTree
 ROOT = Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT / "src"))
 from edl_icp.features import point_features     # noqa: E402
 from edl_icp.semantics import _LUT                # noqa: E402
-DATA = Path("/home/antonio/workspace/partilha_remota/datasets/kitti_odometry/dataset")
-DUMP = Path("/home/antonio/edl_icp_local/icp_dump"); REF = Path("/home/antonio/edl_icp_local/ref_incr"); OUT = Path("/home/antonio/edl_icp_local/p4_data")
+import sys as _sys; _sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src")); from edl_icp.paths import KITTI_ROOT, WORK_DIR
+DATA = KITTI_ROOT
+DUMP = (WORK_DIR / "icp_dump"); REF = (WORK_DIR / "ref_incr"); OUT = (WORK_DIR / "p4_data")
 REC = np.dtype([("xyz", "<f4", 3), ("rr", "<f4"), ("dr", "<f4"), ("cr", "<f4"), ("re", "<f4"), ("de", "<f4"), ("ce", "<f4"), ("flags", "u1"), ("label", "u1"), ("pad", "<u2")])
 
 def build(args):

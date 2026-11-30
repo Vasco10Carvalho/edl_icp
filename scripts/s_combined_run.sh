@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # S+sem combined (w = 0.5 w_S + 0.5 w_sem), WITH loop closure (S_mult.xml), image edl4s, SUMA_COMBINE_WITH_S=1.
 # usage: s_combined_run.sh stage06 | full [cfg ...]     (cfg in KA KB CA CB PA PB; default order below)
-# Out: /home/antonio/edl_icp_local/s_comb_runs/SC_<cfg>/poses/<seq>.txt (06 from stage06 is reused by `full`).
+# Out: $EDL_WORK/s_comb_runs/SC_<cfg>/poses/<seq>.txt (06 from stage06 is reused by `full`).
 set -u
+source "$(dirname "${BASH_SOURCE[0]}")/paths.sh"
 cd "$(dirname "$0")/.."
-IMG=semantic_suma:edl4s; R=/home/antonio/edl_icp_local/s_comb_runs; ML=/home/antonio/edl_icp_local; C=$(pwd)/configs/suma; L=experiments/p4_logs
-D=/home/antonio/workspace/partilha_remota/datasets/kitti_odometry/dataset/sequences
+IMG=semantic_suma:edl4s; R=$EDL_WORK/s_comb_runs; ML=$EDL_WORK; C=$(pwd)/configs/suma; L=experiments/p4_logs
+D=$KITTI_ROOT/sequences
 declare -A MD=( [KA]=$ML/mult/A [KB]=$ML/mult/B [CA]=$ML/mult_cal/A [CB]=$ML/mult_cal/B [PA]=$ML/mult_p4s/A [PB]=$ML/mult_p4s/B )
 mode=$1; shift
 if [ "$mode" = stage06 ]; then CFGS=(KA KB CA CB PA PB); SEQS=(06); else CFGS=("${@:-KA KB PA PB CA CB}"); [ $# -eq 0 ] && CFGS=(KA KB PA PB CA CB); SEQS=(01 02 03 04 05 06 07 08 09 10); fi

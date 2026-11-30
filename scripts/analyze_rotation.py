@@ -12,7 +12,8 @@ from edl_icp.dataset import load_split
 from edl_icp.model_io import PointNet, raw_to_input, Density, multiplier
 from edl_icp.kabsch import gm_weights
 from edl_icp.weighting import TableWeights, table_key
-DATA = Path("/home/antonio/workspace/partilha_remota/datasets/kitti_odometry/dataset")
+import sys as _sys; _sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src")); from edl_icp.paths import KITTI_ROOT
+DATA = KITTI_ROOT
 bins = yaml.safe_load(open(ROOT / "configs/bins_seq00.yaml")); ckk = np.array(bins["c_k_m"])
 P = np.load(ROOT / "data/table_T_seq00.npz")["P"]; Rcell = P @ ckk ** 2
 D = "2026-11-23"

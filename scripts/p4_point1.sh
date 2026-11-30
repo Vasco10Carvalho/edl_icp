@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Phase 4 point 1: wait for the recalibration, regenerate multipliers (04 06 07 09) with the recalibrated checkpoints, rerun the pilot for S+A and S+B.
 set -u
+source "$(dirname "${BASH_SOURCE[0]}")/paths.sh"
 cd "$(dirname "$0")/.."
-R=/home/antonio/edl_icp_local/suma_runs; IMG=semantic_suma:edl4m; C=$(pwd)/configs/suma; M=/home/antonio/edl_icp_local/mult_cal
+R=$EDL_WORK/suma_runs; IMG=semantic_suma:edl4m; C=$(pwd)/configs/suma; M=$EDL_WORK/mult_cal
 D=experiments/2026-11-26_p4_recal
 while [ $(ls $D/recal_F*.json 2>/dev/null | wc -l) -lt 4 ]; do sleep 30; done
 python - <<'PY'

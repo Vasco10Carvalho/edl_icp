@@ -1,5 +1,5 @@
 """Seq 04 diagnostics: weights, spatial distribution and ICP behaviour of S vs the 6 weighted variants (K/C/P x A/B), no loop closure, instrumented build.
-Inputs  : /home/antonio/edl_icp_local/diag04/<cfg>/{logs/tracking_04.csv, dump/04/*.icp, poses/04.txt}; multipliers (.mult); ref increments.
+Inputs  : $EDL_WORK/diag04/<cfg>/{logs/tracking_04.csv, dump/04/*.icp, poses/04.txt}; multipliers (.mult); ref increments.
 Outputs : experiments/diag_seq04_seq00/seq04/{weights_per_frame.csv, weights_by_class.csv, icp_per_frame.csv, icp_summary.csv, fig_*.png}
 Reconstructed ICP weight of a winner pixel: w = huber(|r_est|) * m,  huber = min(1, 0.5/|r|) (factor 0.5 as in the config).  The semantic-consistency factor
 C_semantic (only for movable classes in the MODEL) is NOT in the dump and is not included (seq 04: few movable points; same factor in S and in all variants).
@@ -13,8 +13,9 @@ from scipy.spatial import cKDTree
 from scipy.stats import spearmanr
 ROOT = Path(__file__).resolve().parents[2]; sys.path.insert(0, str(ROOT / "src"))
 from edl_icp.semantics import _LUT, CLASS_NAMES      # noqa: E402
-D = Path("/home/antonio/edl_icp_local/diag04"); ML = Path("/home/antonio/edl_icp_local"); OUT = ROOT / "experiments/diag_seq04_seq00/seq04"; OUT.mkdir(parents=True, exist_ok=True)
-DATA = Path("/home/antonio/workspace/partilha_remota/datasets/kitti_odometry/dataset/sequences/04")
+import sys as _sys; _sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src")); from edl_icp.paths import KITTI_ROOT, WORK_DIR
+D = (WORK_DIR / "diag04"); ML = WORK_DIR; OUT = ROOT / "experiments/diag_seq04_seq00/seq04"; OUT.mkdir(parents=True, exist_ok=True)
+DATA = (KITTI_ROOT / "sequences/04")
 MULT = {"KA": ML / "mult/A", "KB": ML / "mult/B", "CA": ML / "mult_cal/A", "CB": ML / "mult_cal/B", "PA": ML / "mult_p4s/A", "PB": ML / "mult_p4s/B"}
 CFGS = ["S", "KA", "KB", "CA", "CB", "PA", "PB"]
 REC = np.dtype([("xyz", "<f4", 3), ("rr", "<f4"), ("dr", "<f4"), ("cr", "<f4"), ("re", "<f4"), ("de", "<f4"), ("ce", "<f4"), ("flags", "u1"), ("label", "u1"), ("pad", "<u2")])

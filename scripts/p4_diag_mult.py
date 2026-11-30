@@ -15,7 +15,8 @@ from edl_icp.semantics import load_predicted_classes # noqa: E402
 from kiss_icp.config import load_config
 from kiss_icp.kiss_icp import KissICP
 from kiss_icp.datasets import dataset_factory
-DATA = Path("/home/antonio/workspace/partilha_remota/datasets/kitti_odometry/dataset")
+import sys as _sys; _sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src")); from edl_icp.paths import KITTI_ROOT
+DATA = KITTI_ROOT
 folds = yaml.safe_load(open(ROOT / "configs/phase3.yaml"))["folds"]
 fold_of = lambda s: [f for f, ss in folds.items() if s in ss][0]
 

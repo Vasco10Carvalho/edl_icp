@@ -8,11 +8,12 @@ import numpy as np
 from scipy.spatial import cKDTree
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'src')); from edl_icp.semantics import _LUT, CLASS_NAMES
 ROOT = Path(__file__).resolve().parents[2]; sys.path.insert(0, str(ROOT / "scripts")); import eval_kitti as K
-ML = Path("/home/antonio/edl_icp_local"); R = ML / "obs04_obs"; R0 = ML / "obs04"; DATA = Path("/home/antonio/workspace/partilha_remota/datasets/kitti_odometry/dataset/sequences/04")
+import sys as _sys; _sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src")); from edl_icp.paths import KITTI_ROOT, WORK_DIR
+ML = WORK_DIR; R = ML / "obs04_obs"; R0 = ML / "obs04"; DATA = (KITTI_ROOT / "sequences/04")
 TAU_N, TAU_W, FLOOR = 0.7, 0.5, 0.8
 MULT = {"KA": ML / "mult/A", "KB": ML / "mult/B", "CA": ML / "mult_cal/A", "CB": ML / "mult_cal/B", "PA": ML / "mult_p4s/A", "PB": ML / "mult_p4s/B"}
 REC = np.dtype([("xyz", "<f4", 3), ("rr", "<f4"), ("dr", "<f4"), ("cr", "<f4"), ("re", "<f4"), ("de", "<f4"), ("ce", "<f4"), ("flags", "u1"), ("label", "u1"), ("pad", "<u2")])
-GT = K.load("/home/antonio/workspace/partilha_remota/datasets/kitti_odometry/dataset/poses/04.txt")
+GT = K.load(KITTI_ROOT / "poses/04.txt")
 def frac(dirs, cfg, obs):
     fx, act, m0, m1 = [], [], [], []; per_frame = []; cls_hit = np.zeros(20); cls_all = np.zeros(20); rng_hit = []; rng_all = []
     for f in sorted((dirs / cfg / "dump/04").glob("*.icp")):

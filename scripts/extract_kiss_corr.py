@@ -18,7 +18,8 @@ sys.path.insert(0, str(ROOT / "src"))
 from edl_icp.features import point_features, plane_labels, FEATURE_NAMES            # noqa: E402
 from edl_icp.semantics import load_predicted_classes                                 # noqa: E402
 
-DATA = Path("/home/antonio/workspace/partilha_remota/datasets/kitti_odometry/dataset")
+import sys as _sys; _sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src")); from edl_icp.paths import KITTI_ROOT
+DATA = KITTI_ROOT
 NAN44 = np.full((4, 4), np.nan)
 
 

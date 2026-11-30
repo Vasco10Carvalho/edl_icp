@@ -15,8 +15,9 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-DATA = Path("/home/antonio/workspace/partilha_remota/datasets/kitti_odometry/dataset")
-OUT = Path("/home/antonio/edl_icp_local/mult")
+import sys as _sys; _sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src")); from edl_icp.paths import KITTI_ROOT, WORK_DIR
+DATA = KITTI_ROOT
+OUT = (WORK_DIR / "mult")
 CKFMT = "experiments/2026-11-23_p3_{fold}_{variant}/model.pt"
 
 

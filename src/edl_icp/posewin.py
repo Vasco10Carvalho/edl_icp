@@ -11,7 +11,8 @@ from pathlib import Path
 from .kabsch import weighted_kabsch, gm_weights
 from .model_io import raw_to_input, multiplier
 
-DATA = Path("/home/antonio/workspace/partilha_remota/datasets/kitti_odometry/dataset")
+from .paths import KITTI_ROOT
+DATA = KITTI_ROOT
 
 
 def gt_lidar(seq="00"):

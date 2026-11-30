@@ -4,8 +4,9 @@ import sys
 from pathlib import Path
 import numpy as np
 from kiss_icp.datasets import dataset_factory
-DATA = Path("/home/antonio/workspace/partilha_remota/datasets/kitti_odometry/dataset")
-OUT = Path("/home/antonio/edl_icp_local/ref_incr"); OUT.mkdir(parents=True, exist_ok=True)
+import sys as _sys; _sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src")); from edl_icp.paths import KITTI_ROOT, WORK_DIR
+DATA = KITTI_ROOT
+OUT = (WORK_DIR / "ref_incr"); OUT.mkdir(parents=True, exist_ok=True)
 for seq in sys.argv[1:] or [f"{i:02d}" for i in range(11)]:
     G = np.asarray(dataset_factory(dataloader="kitti", data_dir=DATA, sequence=seq).gt_poses)
     T = np.zeros((len(G), 4, 4)); T[0] = np.eye(4)

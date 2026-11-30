@@ -5,7 +5,8 @@ from pathlib import Path
 import numpy as np, yaml
 from scipy.spatial.transform import Rotation as Rot
 ROOT = Path(__file__).resolve().parents[1]
-DATA = Path("/home/antonio/workspace/partilha_remota/datasets/kitti_odometry/dataset")
+import sys as _sys; _sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src")); from edl_icp.paths import KITTI_ROOT
+DATA = KITTI_ROOT
 D = sys.argv[1]; cfg = yaml.safe_load(open(ROOT / "configs/phase3.yaml"))
 SEQS = [f"{i:02d}" for i in range(11)]; VAR = ["base", "L", "A", "B", "Brn"]; MAXWORSE = cfg["criterion"]["max_sequences_rot_worse_than_baseline"]
 M = {v: {} for v in VAR}; Y = {v: {} for v in VAR}

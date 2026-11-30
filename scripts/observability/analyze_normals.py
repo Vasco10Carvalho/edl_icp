@@ -8,11 +8,12 @@ import numpy as np
 from scipy.spatial import cKDTree
 from scipy.stats import spearmanr
 ROOT = Path(__file__).resolve().parents[2]; sys.path.insert(0, str(ROOT / "scripts")); import eval_kitti as K
-R = Path(sys.argv[1] if len(sys.argv) > 1 else "/home/antonio/edl_icp_local/obs04"); OUT = ROOT / "experiments/observability_study"
-ML = Path("/home/antonio/edl_icp_local"); DATA = Path("/home/antonio/workspace/partilha_remota/datasets/kitti_odometry/dataset/sequences/04")
+import sys as _sys; _sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src")); from edl_icp.paths import KITTI_ROOT, WORK_DIR
+R = Path(sys.argv[1] if len(sys.argv) > 1 else str(WORK_DIR / "obs04")); OUT = ROOT / "experiments/observability_study"
+ML = WORK_DIR; DATA = (KITTI_ROOT / "sequences/04")
 MULT = {"KA": ML / "mult/A", "KB": ML / "mult/B", "CA": ML / "mult_cal/A", "CB": ML / "mult_cal/B", "PA": ML / "mult_p4s/A", "PB": ML / "mult_p4s/B"}
 REC = np.dtype([("xyz", "<f4", 3), ("rr", "<f4"), ("dr", "<f4"), ("cr", "<f4"), ("re", "<f4"), ("de", "<f4"), ("ce", "<f4"), ("flags", "u1"), ("label", "u1"), ("pad", "<u2")])
-GT = K.load("/home/antonio/workspace/partilha_remota/datasets/kitti_odometry/dataset/poses/04.txt")
+GT = K.load(KITTI_ROOT / "poses/04.txt")
 cfgs = [c for c in ["S", "KA", "KB", "CA", "CB", "PA", "PB"] if (R / c / "dump/04").exists()]
 rows = []
 for cfg in cfgs:

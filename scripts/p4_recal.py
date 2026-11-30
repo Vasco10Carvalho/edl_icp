@@ -13,7 +13,8 @@ from edl_icp.model_io import ModelWeights, raw_to_input, multiplier   # noqa: E4
 from edl_icp.features import point_features                           # noqa: E402
 from edl_icp.semantics import load_predicted_classes                   # noqa: E402
 from p4_diag_mult import proj_winners                                  # noqa: E402
-DATA = Path("/home/antonio/workspace/partilha_remota/datasets/kitti_odometry/dataset")
+import sys as _sys; _sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src")); from edl_icp.paths import KITTI_ROOT
+DATA = KITTI_ROOT
 OUTD = ROOT / "experiments/2026-11-26_p4_recal"
 
 def predicted_R(mw, scan, cls, w):

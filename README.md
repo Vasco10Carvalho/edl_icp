@@ -121,8 +121,12 @@ Exige GPU NVIDIA (`--gpus all`) e X11 (o visualizador Qt abre mesmo em modo auto
 
 ## Notas
 
-- Os caminhos dos scripts (datasets, imagens, diretórios locais) estão fixos para a máquina onde foram escritos
-  (`/home/antonio/...`). Ajustar antes de correr.
+- Os caminhos da máquina não estão no código: copiar `paths.example.env` para `paths.local.env` (não versionado) e
+  definir `KITTI_ROOT` (diretório `dataset` do KITTI odometry, com `sequences/` e `poses/`) e `EDL_WORK` (diretório de
+  trabalho local: corridas, dumps, multiplicadores, dados de treino). Opcionais: `SUMA_MODELS` (modelos do RangeNet++,
+  por defeito `$EDL_WORK/suma_build/models`), `TESSIL_DIR`, `SUMA_REPO_EVAL`. Variáveis já definidas no ambiente têm
+  precedência. Os scripts bash leem-nas via `scripts/paths.sh` e os Python via `src/edl_icp/paths.py`. Os scripts
+  correm a partir da raiz do repositório.
 - Os scripts correm com `bash script.sh` (o disco de rede está montado `noexec`).
 - Uma corrida por configuração. O SuMa++ com loop closure não é totalmente reprodutível (o pose graph é assíncrono; nas
   referências só a sequência 02 e a 00 variam entre corridas).

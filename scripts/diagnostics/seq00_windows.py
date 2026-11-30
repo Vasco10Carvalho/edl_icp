@@ -7,8 +7,9 @@ from pathlib import Path
 import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import eval_kitti as K
-R = Path("/home/antonio/edl_icp_local/suma_runs"); OUT = Path(__file__).resolve().parents[2] / "experiments/diag_seq04_seq00/seq00"
-GT = K.load("/home/antonio/workspace/partilha_remota/datasets/kitti_odometry/dataset/poses/00.txt")
+import sys as _sys; _sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src")); from edl_icp.paths import KITTI_ROOT, WORK_DIR
+R = (WORK_DIR / "suma_runs"); OUT = Path(__file__).resolve().parents[2] / "experiments/diag_seq04_seq00/seq00"
+GT = K.load(KITTI_ROOT / "poses/00.txt")
 runs = {"S_lc1": R / "S_run1/poses/00.txt", "S_lc2": R / "S_run2/poses/00.txt", "S_nolc": R / "nolc_S_r1/poses/00.txt"}
 P = {k: K.load(v) for k, v in runs.items()}; n = min(len(GT), *[len(p) for p in P.values()])
 d = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(GT[:n, :3, 3], axis=0), axis=1))]

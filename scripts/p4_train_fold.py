@@ -22,12 +22,13 @@ ap.add_argument("--seed", type=int, default=0); ap.add_argument("--date", defaul
 a = ap.parse_args()
 cfg = yaml.safe_load(open(ROOT / "configs/phase3.yaml")); nc = dict(cfg["network"]); nc["seed"] = a.seed   # seed 0 = the original runs
 torch.set_num_threads(a.threads)
-DATA = Path("/home/antonio/workspace/partilha_remota/datasets/kitti_odometry/dataset/sequences")
+import sys as _sys; _sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src")); from edl_icp.paths import KITTI_ROOT, WORK_DIR
+DATA = (KITTI_ROOT / "sequences")
 edges = np.array(cfg["bins_edges_m"]); KEYS = ["feat", "cls", "d_plane", "valid"]
 all_seqs = [f"{i:02d}" for i in range(11)]; train_seqs = [s for s in all_seqs if s not in cfg["folds"][a.fold]]
 print("fold", a.fold, "test", cfg["folds"][a.fold], "train", train_seqs, flush=True)
 
-P4 = Path("/home/antonio/edl_icp_local/p4_data"); CAPC = 1.0
+P4 = (WORK_DIR / "p4_data"); CAPC = 1.0
 def cat(ds): return {k: np.concatenate([d[k] for d in ds]) for k in ds[0]}
 tr_parts, va_parts, ranges = [], [], {}
 for s in train_seqs:

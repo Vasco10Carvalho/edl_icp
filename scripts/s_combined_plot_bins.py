@@ -12,7 +12,8 @@ from edl_icp.model_io import ModelWeights, raw_to_input, multiplier
 from edl_icp.features import point_features
 from edl_icp.semantics import _LUT
 import yaml
-DATA = Path("/home/antonio/workspace/partilha_remota/datasets/kitti_odometry/dataset")
+import sys as _sys; _sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src")); from edl_icp.paths import KITTI_ROOT
+DATA = KITTI_ROOT
 seq = sys.argv[1]; step = int(sys.argv[2]) if len(sys.argv) > 2 else 10; maxf = int(sys.argv[3]) if len(sys.argv) > 3 else 10**9
 folds = yaml.safe_load(open(ROOT / "configs/phase3.yaml"))["folds"]; fold = [f for f, s in folds.items() if seq in s][0]
 mw = ModelWeights.load(str(ROOT / f"experiments/2026-11-26_p4s_{fold}_A/model.pt")); torch.set_num_threads(2)

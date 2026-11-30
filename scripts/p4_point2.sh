@@ -2,8 +2,9 @@
 # Phase 4 point 2: after the extraction run, build the SuMa++ dataset, train A and B per fold (Phase 3 hyper-parameters, seed 0),
 # generate multipliers for 04 06 07 09 and rerun the pilot for S+A and S+B with the SuMa++-trained models.
 set -u
+source "$(dirname "${BASH_SOURCE[0]}")/paths.sh"
 cd "$(dirname "$0")/.."
-R=/home/antonio/edl_icp_local/suma_runs; IMG=semantic_suma:edl4m; C=$(pwd)/configs/suma; M=/home/antonio/edl_icp_local/mult_p4s; L=experiments/p4_logs
+R=$EDL_WORK/suma_runs; IMG=semantic_suma:edl4m; C=$(pwd)/configs/suma; M=$EDL_WORK/mult_p4s; L=experiments/p4_logs
 while [ ! -f $L/EXTRACT_DONE ]; do sleep 60; done
 python scripts/p4_build_dataset.py --workers 8 > $L/dataset.log 2>&1
 touch $L/DATASET_DONE

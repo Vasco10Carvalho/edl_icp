@@ -3,7 +3,8 @@ import os, sys
 from pathlib import Path
 import numpy as np
 
-D = Path("/home/antonio/workspace/partilha_remota/datasets/kitti_odometry/dataset")
+import sys as _sys; _sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src")); from edl_icp.paths import KITTI_ROOT
+D = KITTI_ROOT
 rows = []
 for s in sorted(os.listdir(D / "sequences")):
     sd = D / "sequences" / s
