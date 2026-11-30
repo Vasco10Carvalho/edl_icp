@@ -1,0 +1,8 @@
+# Temporal 70/15/15 split of KITTI seq 00 (4541 frames) with 50-frame margins (frames in margins are unused).
+# Phase 1 statistics (bins, c_k, R_ref) are computed on TRAIN only.
+n_frames: 4541
+train: [0, 3109]        # [start, end) -> 3109 frames
+margin1: [3109, 3159]
+val: [3159, 3825]       # 666 frames
+margin2: [3825, 3875]
+test: [3875, 4541]      # 666 frames

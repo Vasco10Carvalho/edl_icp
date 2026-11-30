@@ -1,0 +1,8 @@
+# Phase 1 extraction config (KISS-ICP default config; semantics = RangeNet++ predictions)
+sequence: "07"
+semantic_source: rangenet            # never GT labels
+kiss_config: null                    # null = KISS-ICP defaults (same as the baseline run)
+features: {knn: 20, density_radius: 0.5}
+labels: {k: 12, radius: 1.0, min_neighbours: 5}
+save_iterations: [first, middle, last]
+out_name: phase1_kiss_seq07

@@ -1,0 +1,20 @@
+# Phase 3 — leave-fold-out cross-validation over KITTI 00-10. FIXED before any odometry run (user message 2026-11-23).
+folds:                       # proposed in Phase 0 (fase0.md §6); 11 sequences, each evaluated by the model of the fold that excludes it
+  F1: ["00", "09", "10"]
+  F2: ["02", "07", "08"]
+  F3: ["01", "05", "06"]
+  F4: ["03", "04"]
+val_fraction: 0.15           # last 15 % of every TRAIN sequence is the epoch-selection block (50-frame margin before it)
+val_margin: 50
+semantic_source: rangenet    # predicted labels only
+bins_edges_m: [0.018032221123576164, 0.03606444224715233, 0.07212888449430466, 0.14425776898860931]   # 1.8 cm x {1,2,4,8} (Phase 1 noise floor), fixed (c_k and R_ref recomputed per fold on its TRAIN part)
+network: {hidden: 128, latent: 64, epochs: 20, bs: 8192, lr: 0.002, kl: 0.05, kl_anneal: 10, cap_per_cell: 60000, seed: 0}
+R_ref: median of the PREDICTED risk R over the fold's training points, per model (A and B separately)
+variants: [baseline, L_V2, A, B, B-rn]
+B-rn: multiplier of B divided by its mean in each range bin (RANGE_EDGES) measured on the fold's training points
+evaluation: full sequence, cold start at frame 0, scripts/eval_kitti.py (trans % | rot deg/100m)
+criterion:                   # a variant PASSES iff both hold
+  mean_over_11_sequences_trans: better than baseline   # unweighted mean of per-sequence KITTI trans %
+  mean_over_11_sequences_rot: better than baseline     # unweighted mean of per-sequence KITTI rot deg/100m
+  max_sequences_rot_worse_than_baseline: 4             # rot worse on at most 4 of 11
+not_run: [C, pose_loss]      # only if B or B-rn pass

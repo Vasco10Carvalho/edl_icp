@@ -1,0 +1,21 @@
+R_ref_m2: 0.002846026239978962
+R_ref_mean_m2: 0.013278519075870947
+R_ref_note: median of ideal per-point R on TRAIN (mean saturates the m_alea clip for
+  most points)
+c_k_definition: sqrt(E[e^2 | bin]) on TRAIN, e = |plane distance| at the GT-consistent
+  reference pose, no truncation
+c_k_m:
+- 0.010163510089922901
+- 0.02702250969518563
+- 0.05334816060539446
+- 0.10452859640315273
+- 0.2639950547888674
+edges_m:
+- 0.018032221123576164
+- 0.03606444224715233
+- 0.07212888449430466
+- 0.14425776898860931
+noise_floor_m: 0.018032221123576164
+note: Computed on TRAIN block of seq 00 by scripts/analyze_phase1.py (label = |plane
+  distance| at GT-consistent reference pose)
+winsor_cap_m: 1.0

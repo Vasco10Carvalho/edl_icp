@@ -1,0 +1,82 @@
+FROM nvcr.io/nvidia/tensorrt:23.05-py3
+
+ARG DEBIAN_FRONTEND=noninteractive
+ENV NVIDIA_VISIBLE_DEVICES=${NVIDIA_VISIBLE_DEVICES:-all}
+ENV NVIDIA_DRIVER_CAPABILITIES=${NVIDIA_DRIVER_CAPABILITIES:+$NVIDIA_DRIVER_CAPABILITIES,}graphics,compute,utility
+
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+      apt-utils \
+      build-essential \
+      cmake \
+      curl \
+      git \
+      libboost-all-dev \
+      libeigen3-dev \
+      libglew-dev \
+      libgtest-dev \
+      libopencv-dev \
+      libqt5opengl5-dev \
+      libyaml-cpp-dev \
+      mesa-utils \
+      ninja-build \
+      pkg-config \
+      python3-catkin-pkg \
+      python3-dev \
+      python3-empy \
+      python3-nose \
+      python3-pip \
+      python3-rosinstall \
+      python3-rosinstall-generator \
+      python3-rospkg \
+      python3-setuptools \
+      python3-wstool \
+      qtbase5-dev \
+      software-properties-common \
+      stow \
+      vim \
+      wget && \
+    rm -rf /var/lib/apt/lists/*
+
+ARG GTSAM_VERSION=4.1.1
+
+RUN git clone --branch ${GTSAM_VERSION} --depth 1 https://github.com/borglab/gtsam.git /tmp/gtsam && \
+    ln -sf /usr/include/oneapi/tbb/version.h /usr/include/tbb/tbb_stddef.h && \
+    cmake -S /tmp/gtsam -B /tmp/gtsam/build \
+      -GNinja \
+      -DCMAKE_BUILD_TYPE=Release \
+      -DBoost_NO_BOOST_CMAKE=ON \
+      -DGTSAM_BUILD_TESTS=OFF \
+      -DGTSAM_BUILD_EXAMPLES_ALWAYS=OFF \
+      -DGTSAM_BUILD_WRAP=OFF \
+      -DGTSAM_BUILD_UNSTABLE=ON \
+      -DGTSAM_BUILD_WITH_MARCH_NATIVE=OFF \
+      -DGTSAM_INSTALL_MATLAB_TOOLBOX=OFF \
+      -DGTSAM_USE_SYSTEM_EIGEN=ON \
+      -DGTSAM_WITH_TBB=OFF && \
+    cmake --build /tmp/gtsam/build --parallel && \
+    cmake --install /tmp/gtsam/build && \
+    ldconfig && \
+    rm -rf /tmp/gtsam
+
+RUN python3 -m pip install --upgrade pip && \
+    pip install catkin_tools==0.9.4 catkin_tools_fetch==0.3.5 trollius numpy rosinstall_generator
+
+RUN mkdir -p /catkin_ws/src
+WORKDIR /catkin_ws/src
+
+RUN git clone https://github.com/ros/catkin.git && \
+    git clone https://github.com/jbehley/glow.git && \
+    cd glow && git checkout e66d7f855514baed8dca0d1b82d7a51151c9eef3
+
+COPY rangenet_lib /catkin_ws/src/rangenet_lib
+COPY semantic_suma /catkin_ws/src/semantic_suma
+
+WORKDIR /catkin_ws
+
+RUN catkin init && \
+    catkin build rangenet_lib --no-status --summarize --cmake-args -DCMAKE_BUILD_TYPE=Release -DEXAMPLE=OFF
+
+RUN catkin build semantic_suma --no-status --summarize --cmake-args -DCMAKE_BUILD_TYPE=Release -DOPENGL_VERSION=430 -DENABLE_NVIDIA_EXT=YES -DEXAMPLE=OFF
+
+WORKDIR /catkin_ws/src/semantic_suma
